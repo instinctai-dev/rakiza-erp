@@ -122,3 +122,18 @@ export function bi(v) {
 }
 export const num = (n) => new Intl.NumberFormat('en-US').format(n ?? 0);
 export const money = (n) => `${num(Math.round((n ?? 0) * 100) / 100)} ${t('unit.currency')}`;
+
+Object.assign(dict.en, {
+  'search.global': 'Search orders, materials, customers…', 'hero.t1': 'Your factory,', 'hero.t2': 'under full control', 'hero.sub': 'Production · Inventory · Sales · Quality, live in one place',
+  'hero.c1': 'Real-time tracking', 'hero.c2': 'Role-based access', 'hero.c3': 'Works offline',
+  'of': 'of', 'ofplan': 'of plan', 'needs': 'Needs attention', 'allgood': 'All good', 'invs': 'invoices', 'running': 'running',
+  'lg.done': 'Completed', 'lg.plan': 'Planned', 'lg.orders': 'orders', 'viewall': 'View all', 'quick': 'Quick actions', 'recent': 'Recent activity',
+  'qa.wo': 'Work orders', 'qa.stock': 'Inventory', 'qa.invoice': 'Invoices', 'qa.ticket': 'Maintenance', 'qa.po': 'Purchasing', 'qa.reports': 'Reports',
+});
+Object.assign(dict.ar, {
+  'search.global': 'ابحث عن أمر تشغيل، خامة، عميل…', 'hero.t1': 'مصنعك،', 'hero.t2': 'تحت السيطرة الكاملة', 'hero.sub': 'الإنتاج · المخزون · المبيعات · الجودة، كلها لحظيًا في مكان واحد',
+  'hero.c1': 'تتبع لحظي', 'hero.c2': 'صلاحيات حسب الدور', 'hero.c3': 'يعمل بدون إنترنت',
+  'of': 'من', 'ofplan': 'من الخطة', 'needs': 'يحتاج متابعة', 'allgood': 'كله تمام', 'invs': 'فاتورة', 'running': 'تعمل',
+  'lg.done': 'مكتمل', 'lg.plan': 'مخطط', 'lg.orders': 'أمر', 'viewall': 'عرض الكل', 'quick': 'إجراءات سريعة', 'recent': 'آخر النشاطات',
+  'qa.wo': 'أوامر التشغيل', 'qa.stock': 'المخزون', 'qa.invoice': 'الفواتير', 'qa.ticket': 'الصيانة', 'qa.po': 'المشتريات', 'qa.reports': 'التقارير',
+});

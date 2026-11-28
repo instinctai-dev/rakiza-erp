@@ -17,6 +17,7 @@ export function h(strs, ...vals) {
 export function mount(el, tpl) {
   el.innerHTML = tpl instanceof Raw ? tpl.s : esc(tpl);
   // widths come from data-w so the CSP can stay free of inline styles
+  el.querySelectorAll('[data-c]').forEach((n) => { n.style.background = n.dataset.c; });
   el.querySelectorAll('[data-w]').forEach((n) => { n.style.width = `${Math.max(0, Math.min(100, Number(n.dataset.w) || 0))}%`; });
 }
 
@@ -38,6 +39,7 @@ const P = {
   download: 'M12 3v12m0 0l-4-4m4 4l4-4M4 21h16', logout: 'M15 17l5-5-5-5M20 12H9M12 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h7',
   alert: 'M12 9v4M12 17h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+  calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', bell: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4',
   up: 'M7 17L17 7M9 7h8v8', down: 'M17 7L7 17M15 17H7V9',
 };
 export const icon = (n, s = 18) => raw(`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n] || ''}"/></svg>`);
@@ -78,4 +80,24 @@ export function barChart(data, { w = 560, hgt = 200 } = {}) {
   }).join('');
   const lines = [0, 0.5, 1].map((f) => `<line class="grid-line" x1="${pad}" x2="${w}" y1="${(hgt - 22 - (hgt - 36) * f).toFixed(1)}" y2="${(hgt - 22 - (hgt - 36) * f).toFixed(1)}"/>`).join('');
   return raw(`<div class="chart"><svg viewBox="0 0 ${w} ${hgt}" role="img"><g class="axis">${lines}${bars}</g></svg></div>`);
+}
+
+// ---- v2 charts ----
+export function areaChart(data, { w = 640, hgt = 240 } = {}) {
+  const padL = 36, padR = 10, padT = 14, padB = 26;
+  const max = Math.max(1, ...data.map((d) => Math.max(d.v, d.v2 || 0)));
+  const nice = Math.ceil(max / 4) * 4 || 4;
+  const x = (i) => padL + (data.length < 2 ? 0 : (i * (w - padL - padR)) / (data.length - 1));
+  const y = (v) => padT + (hgt - padT - padB) * (1 - v / nice);
+  const path = (k) => data.map((d, i) => { const px = x(i), py = y(d[k] || 0); if (!i) return `M${px.toFixed(1)} ${py.toFixed(1)}`; const cx = (x(i - 1) + px) / 2; return `C${cx.toFixed(1)} ${y(data[i - 1][k] || 0).toFixed(1)} ${cx.toFixed(1)} ${py.toFixed(1)} ${px.toFixed(1)} ${py.toFixed(1)}`; }).join('');
+  const area = (k) => `${path(k)}L${x(data.length - 1).toFixed(1)} ${hgt - padB}L${x(0).toFixed(1)} ${hgt - padB}Z`;
+  const grid = [0, 1, 2, 3, 4].map((i) => { const v = (nice * i) / 4, py = y(v); return `<line class="grid-line" x1="${padL}" x2="${w - padR}" y1="${py.toFixed(1)}" y2="${py.toFixed(1)}"/><text class="axis-t" x="${padL - 6}" y="${(py + 3).toFixed(1)}" text-anchor="end">${v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + 'K' : Math.round(v)}</text>`; }).join('');
+  const labels = data.map((d, i) => `<text class="axis-t" x="${x(i).toFixed(1)}" y="${hgt - 8}" text-anchor="middle">${esc(d.l)}</text>`).join('');
+  const dots = (k, c) => data.map((d, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(d[k] || 0).toFixed(1)}" r="3.5" fill="var(--surface)" stroke="${c}" stroke-width="2"><title>${esc(d.l)}: ${d[k] || 0}</title></circle>`).join('');
+  return raw(`<div class="chart"><svg viewBox="0 0 ${w} ${hgt}" role="img"><defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7bff" stop-opacity=".35"/><stop offset="1" stop-color="#2f7bff" stop-opacity="0"/></linearGradient><linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".28"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient></defs>${grid}${labels}<path d="${area('v')}" fill="url(#gA)"/><path d="${area('v2')}" fill="url(#gB)"/><path d="${path('v')}" fill="none" stroke="#2f7bff" stroke-width="2.5" stroke-linecap="round"/><path d="${path('v2')}" fill="none" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round"/>${dots('v', '#2f7bff')}${dots('v2', '#8b5cf6')}</svg></div>`);
+}
+export function donut(segs, centerTop, centerSub) {
+  const total = segs.reduce((a, s) => a + s.v, 0) || 1; const R = 62, C = 2 * Math.PI * R; let off = 0;
+  const arcs = segs.map((s) => { const len = (s.v / total) * C; const a = `<circle cx="90" cy="90" r="${R}" fill="none" stroke="${s.c}" stroke-width="22" stroke-dasharray="${Math.max(0, len - 2).toFixed(2)} ${(C - Math.max(0, len - 2)).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 90 90)"><title>${esc(s.l)}: ${s.v}</title></circle>`; off += len; return a; }).join('');
+  return raw(`<svg class="donut" viewBox="0 0 180 180" role="img"><circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--surface-3)" stroke-width="22"/>${arcs}<text class="d-top" x="90" y="92" text-anchor="middle">${esc(centerTop)}</text><text class="d-sub" x="90" y="110" text-anchor="middle">${esc(centerSub)}</text></svg>`);
 }

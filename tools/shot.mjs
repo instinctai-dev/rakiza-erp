@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 const out = process.argv[2] || '/tmp/shots'; mkdirSync(out, { recursive: true });
-const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=9333', '--window-size=1366,860', 'about:blank'], { stdio: 'ignore' });
+const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=9333', '--window-size=1366,1500', 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let targets; for (let i = 0; i < 40; i++) { try { targets = await (await fetch('http://127.0.0.1:9333/json')).json(); if (targets.length) break; } catch { /* wait */ } await sleep(250); }
 const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
@@ -24,7 +24,7 @@ await ev(`location.hash='#/production'`); await sleep(700); await shot('03-produ
 console.log('add', await click('[data-action="add"]')); await sleep(400); await shot('04-form-ar');
 await click('[data-action="mclose"]'); await ev(`document.querySelector('[data-action=lang]').click()`); await sleep(500); await shot('05-production-en');
 await ev(`location.hash='#/dashboard'`); await sleep(600); await shot('06-dashboard-en');
-await ev(`document.querySelector('[data-action=theme]').click()`); await sleep(400); await shot('07-dashboard-dark');
+await ev(`document.querySelector('[data-action=theme]').click()`); await sleep(1200); await shot('07-dashboard-dark');
 // mobile
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 await sleep(500); await shot('08-mobile-dark-en');
