@@ -1,0 +1,142 @@
+name: Build Windows desktop app
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop-windows.yml']
+    tags: ['desktop-v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Create Windows runner
+        shell: bash
+        run: |
+          flutter --version
+          flutter create --platforms=windows --project-name rakiza_erp --org dev.rakiza "$RUNNER_TEMP/scaffold"
+          cp -r "$RUNNER_TEMP/scaffold/windows" windows
+          # window size, title, exe name, icon
+          sed -i 's/Win32Window::Size size(1280, 720);/Win32Window::Size size(1440, 900);/; s/L"rakiza_erp"/L"Rakiza ERP"/' windows/runner/main.cpp
+          sed -i 's/set(BINARY_NAME "rakiza_erp")/set(BINARY_NAME "RakizaERP")/' windows/CMakeLists.txt
+          sed -i 's/"rakiza_erp"/"Rakiza ERP"/g; s/rakiza_erp\.exe/RakizaERP.exe/g' windows/runner/Runner.rc
+          cp assets/app_icon.ico windows/runner/resources/app_icon.ico
+          grep -n "BINARY_NAME" windows/CMakeLists.txt | head -3
+      - run: flutter pub get
+      - name: Analyze (informational)
+        continue-on-error: true
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter build windows --release
+      - name: Bundle Visual C++ runtime next to the exe
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $rel = "build/windows/x64/runner/Release"
+          foreach ($d in 'vcruntime140.dll','vcruntime140_1.dll','msvcp140.dll','msvcp140_1.dll','msvcp140_2.dll','concrt140.dll') {
+            if (Test-Path "C:\Windows\System32\$d") { Copy-Item "C:\Windows\System32\$d" $rel -Force }
+          }
+          Get-ChildItem $rel | Select-Object Name, Length | Format-Table
+      - name: Self-test (backup, restore, import, export, corruption recovery)
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "build/windows/x64/runner/Release/RakizaERP.exe").Path
+          $dir = Join-Path $env:RUNNER_TEMP "selftest"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $out = Join-Path $dir "selftest.txt"
+          $p = Start-Process -FilePath $exe -ArgumentList "--selftest","--data-dir=$dir","--out=$out" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); Write-Host "TIMEOUT"; exit 1 }
+          if (Test-Path $out) { Get-Content $out }
+          Write-Host "exit code: $($p.ExitCode)"
+          New-Item -ItemType Directory -Force "../shots" | Out-Null
+          if (Test-Path $out) { Copy-Item $out "../shots/selftest.txt" }
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Screenshots
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $exe = (Resolve-Path "build/windows/x64/runner/Release/RakizaERP.exe").Path
+          $shots = Resolve-Path "../shots"
+          $jobs = @(
+            @{n='dashboard-en-light'; a=@('--lang=en','--theme=light','--route=dashboard','--demo')},
+            @{n='dashboard-en-dark';  a=@('--lang=en','--theme=dark','--route=dashboard','--demo')},
+            @{n='dashboard-ar-light'; a=@('--lang=ar','--theme=light','--route=dashboard','--demo')},
+            @{n='dashboard-ar-dark';  a=@('--lang=ar','--theme=dark','--route=dashboard','--demo')},
+            @{n='production-ar-light'; a=@('--lang=ar','--theme=light','--route=production','--demo')},
+            @{n='inventory-en-dark';  a=@('--lang=en','--theme=dark','--route=inventory','--demo')},
+            @{n='settings-ar-light';  a=@('--lang=ar','--theme=light','--route=settings','--demo')},
+            @{n='welcome-ar';         a=@('--lang=ar','--theme=light')}
+          )
+          foreach ($j in $jobs) {
+            $d = Join-Path $env:RUNNER_TEMP ("shot-" + $j.n)
+            New-Item -ItemType Directory -Force $d | Out-Null
+            $png = Join-Path $shots ($j.n + ".png")
+            $args = $j.a + @("--shot=$png","--data-dir=$d")
+            $p = Start-Process -FilePath $exe -ArgumentList $args -PassThru
+            if (-not $p.WaitForExit(60000)) { $p.Kill(); Write-Host "timeout $($j.n)" }
+            Write-Host "$($j.n): exit $($p.ExitCode) exists=$(Test-Path $png)"
+          }
+      - name: Package portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "../dist" | Out-Null
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "../dist/RakizaERP-portable-windows.zip"
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          choco install innosetup -y --no-progress
+          $rel = (Resolve-Path "build/windows/x64/runner/Release").Path
+          $iss = @"
+          [Setup]
+          AppId={{7A1C3F2E-5B6D-4E8A-9C21-0A1B2C3D4E5F}
+          AppName=Rakiza ERP
+          AppVersion=1.0.0
+          AppPublisher=Rakiza
+          DefaultDirName={autopf}\Rakiza ERP
+          DefaultGroupName=Rakiza ERP
+          DisableProgramGroupPage=yes
+          PrivilegesRequired=lowest
+          OutputDir=$((Resolve-Path '../dist').Path)
+          OutputBaseFilename=RakizaERP-Setup
+          Compression=lzma2
+          SolidCompression=yes
+          WizardStyle=modern
+          SetupIconFile=$((Resolve-Path 'assets/app_icon.ico').Path)
+          UninstallDisplayIcon={app}\RakizaERP.exe
+          [Files]
+          Source: "$rel\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+          [Icons]
+          Name: "{autoprograms}\Rakiza ERP"; Filename: "{app}\RakizaERP.exe"
+          Name: "{autodesktop}\Rakiza ERP"; Filename: "{app}\RakizaERP.exe"
+          [Run]
+          Filename: "{app}\RakizaERP.exe"; Description: "Launch Rakiza ERP"; Flags: nowait postinstall skipifsilent
+          "@
+          $iss = ($iss -split "`n" | ForEach-Object { $_.TrimStart() }) -join "`n"
+          Set-Content -Path "$env:RUNNER_TEMP/rakiza.iss" -Value $iss -Encoding UTF8
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "$env:RUNNER_TEMP/rakiza.iss"
+          Get-ChildItem ../dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rakiza-erp-windows
+          path: |
+            dist/*
+            shots/*
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*
+            shots/*.png
+          generate_release_notes: false
+          body: |
+            Rakiza ERP desktop (Windows, offline, SQLite). Run RakizaERP-Setup.exe, or unzip the portable zip and run RakizaERP.exe. Data protection plan: desktop/DATA_SAFETY.md
