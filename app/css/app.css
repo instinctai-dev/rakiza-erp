@@ -546,3 +546,8 @@ html.theming, html.theming *, html.theming *::before, html.theming *::after { tr
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+
+.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12.5px; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.btn.google { background: var(--surface); border: 1px solid var(--line-strong); gap: 10px; justify-content: center; }
+.btn.google:hover { background: var(--surface-2); }

@@ -22,13 +22,14 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          GOOGLE_AUTH: ${{ vars.GOOGLE_AUTH }}
         run: |
           mkdir -p _site
           cp -r site/. _site/
           cp -r app _site/app
           # Write runtime config from secrets. Empty values keep the app in demo mode.
           # The anon key is public by design; data is protected by RLS in the database.
-          printf 'export const CONFIG = %s;\n' "$(jq -n --arg u "${SUPABASE_URL:-}" --arg k "${SUPABASE_ANON_KEY:-}" '{supabaseUrl:$u,supabaseAnonKey:$k}')" > /tmp/config.body
+          printf 'export const CONFIG = %s;\n' "$(jq -n --arg u "${SUPABASE_URL:-}" --arg k "${SUPABASE_ANON_KEY:-}" --arg g "${GOOGLE_AUTH:-}" '{supabaseUrl:$u,supabaseAnonKey:$k,googleAuth:($g=="true")}')" > /tmp/config.body
           cp /tmp/config.body _site/app/js/config.js
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5

@@ -2,7 +2,8 @@ import { TABLES, MODULES, MODULE_READ, DELETE_ROLES, ROLES } from './schema.js';
 import { t, bi, num, money, getLang, setLang, initLang } from './i18n.js';
 import { h, raw, mount, icon, toast, downloadCsv, barChart } from './ui.js';
 import { cloud, validate, resetLocal } from './data.js';
-import { getSession, repo, can, restore, touch, idleExpired, signOut, demoSignIn, cloudSignIn } from './auth.js';
+import { CONFIG } from './config.js';
+import { getSession, repo, can, restore, touch, idleExpired, signOut, demoSignIn, cloudSignIn, googleStart, finishOAuth } from './auth.js';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal-root');
@@ -37,6 +38,7 @@ const readable = (key) => !MODULE_READ[key] || can(MODULE_READ[key]);
 const writable = (tbl) => can(TABLES[tbl].write);
 
 // ---------- auth screen ----------
+const googleIcon = () => raw('<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.2 5.5-4.7 7.2l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>');
 function authView(msg = '') {
   const demo = !cloud();
   mount($app, h`
@@ -62,9 +64,10 @@ function authView(msg = '') {
         <form id="login" class="col mt-2" autocomplete="on" novalidate>
           <div class="field"><label for="em">${t('auth.email')}</label><input class="input" id="em" type="email" autocomplete="username" required maxlength="120"></div>
           <div class="field"><label for="pw">${t('auth.password')}</label><input class="input" id="pw" type="password" autocomplete="${state.signup ? 'new-password' : 'current-password'}" required minlength="8" maxlength="72"></div>
-          <button class="btn primary lg block" type="submit">${state.signup ? t('act.signup') : t('act.signin')}</button>
-          <button class="btn ghost block" type="button" data-action="toggle-signup">${state.signup ? t('act.signin') : t('act.signup')}</button>
-          <p class="auth-foot">${t('auth.first')}</p>
+          <button class="btn primary lg block" type="submit">${t('act.signin')}</button>
+          ${CONFIG.googleAuth ? h`<div class="or"><span>${t('auth.or')}</span></div>
+          <button class="btn block google" type="button" data-action="google">${googleIcon()}<span>${t('auth.google')}</span></button>` : ''}
+          <p class="auth-foot">${t('auth.closedNote')}</p>
         </form>`}
     </div></main>
   </div>`);
@@ -262,6 +265,7 @@ document.addEventListener('click', async (ev) => {
   if (a === 'lang' || a === 'setlang') { setLang(a === 'setlang' ? el.dataset.v : getLang() === 'ar' ? 'en' : 'ar'); return render(); }
   if (a === 'theme' || a === 'settheme') { setTheme(a === 'settheme' ? el.dataset.v : document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); return render(); }
   if (a === 'demo') { if (demoSignIn(el.dataset.role)) { location.hash = '#/dashboard'; render(); } return; }
+  if (a === 'google') return googleStart();
   if (a === 'toggle-signup') { state.signup = !state.signup; return render(); }
   if (a === 'signout') { signOut(); state.cache = {}; return render(); }
   if (a === 'tab') { state.tab = el.dataset.t; state.q = ''; return render(); }
@@ -302,5 +306,6 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); stat
 setInterval(() => { if (idleExpired()) { signOut(); state.cache = {}; render(); toast(t('msg.session'), 'info'); } }, 30000);
 
 // ---------- boot ----------
-initLang(); restore(); render();
+initLang(); restore();
+finishOAuth().then((r) => render(r && r !== 'ok' ? r : undefined));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
