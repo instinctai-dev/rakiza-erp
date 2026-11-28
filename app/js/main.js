@@ -9,7 +9,7 @@ const $modal = document.getElementById('modal-root');
 const state = { route: 'dashboard', tab: null, q: '', cache: {}, signup: false, navOpen: false, installEvt: null };
 
 // ---------- theme ----------
-function setTheme(v) { document.documentElement.dataset.theme = v; try { localStorage.setItem('rk.theme', v); } catch { /* ignore */ } }
+function setTheme(v) { const r = document.documentElement; if (r.dataset.theme && r.dataset.theme !== v) { r.classList.add('theming'); setTimeout(() => r.classList.remove('theming'), 450); } r.dataset.theme = v; try { localStorage.setItem('rk.theme', v); } catch { /* ignore */ } }
 (function initTheme() { let v = 'light'; try { v = localStorage.getItem('rk.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch { /* ignore */ } setTheme(v === 'dark' ? 'dark' : 'light'); })();
 
 // ---------- helpers ----------
@@ -180,7 +180,7 @@ function openForm(tbl, row) {
     if (c.type === 'enum') input = h`<select class="select" ${raw(common)}>${c.opts.map((o) => h`<option value="${o}" ${o === (v || c.opts[0]) ? 'selected' : ''}>${t('v.' + o)}</option>`)}</select>`;
     else if (c.type === 'date') input = h`<input class="input" type="date" ${raw(common)} value="${v}">`;
     else if (c.type === 'int' || c.type === 'num') input = h`<input class="input" type="number" inputmode="decimal" step="${c.type === 'int' ? 1 : 0.01}" min="${c.min ?? 0}" max="${c.max}" ${raw(common)} value="${v}">`;
-    else input = h`<input class="input" type="text" maxlength="${c.max}" ${raw(common)} value="${v}" ${c.bi ? 'placeholder="English | العربية"' : ''}>`;
+    else input = h`<input class="input" type="text" maxlength="${c.max}" ${raw(common)} value="${v}" ${raw(c.bi ? 'placeholder="English | العربية"' : '')}>`;
     return h`<div class="field ${c.k === 'note' ? 'full' : ''}"><label for="f-${c.k}">${colLabel(c)}${c.req ? ' *' : ''}</label>${input}<div class="err" id="e-${c.k}"></div></div>`;
   };
   mount($modal, h`<div class="modal-backdrop" data-action="mclose"><form class="modal" id="rec" data-t="${tbl}" data-id="${row ? row.id : ''}" role="dialog" aria-modal="true" novalidate>
@@ -213,6 +213,18 @@ function settingsView() {
     </div>` };
 }
 
+// ---------- motion helpers ----------
+function countUp(root) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  root.querySelectorAll('.kpi .value').forEach((el) => {
+    const m = /^(\D*)([\d,]+)(.*)$/.exec(el.textContent.trim()); if (!m) return;
+    const end = Number(m[2].replace(/,/g, '')); if (!Number.isFinite(end) || end < 2) return;
+    const t0 = performance.now(), dur = 900;
+    const step = (now) => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = `${m[1]}${Math.round(end * e).toLocaleString('en-US')}${m[3]}`; if (p < 1) requestAnimationFrame(step); else el.textContent = `${m[1]}${m[2]}${m[3]}`; };
+    requestAnimationFrame(step);
+  });
+}
+
 // ---------- render loop ----------
 let busy = false;
 async function render(msg) {
@@ -228,6 +240,8 @@ async function render(msg) {
     else if (m.key === 'settings') view = settingsView();
     else view = await moduleView(m);
     shell(view.html, view.title);
+    const vk = `${state.route}|${getLang()}|${state.tab || ''}`;
+    if (vk !== state.vk) { state.vk = vk; const c = document.getElementById('view'); if (c) { c.classList.add('enter'); countUp(c); } }
     if (state.focusSearch) { const q = document.getElementById('q'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } state.focusSearch = false; }
   } catch (e) {
     if (e && (e.status === 401 || e.status === 403)) { toast(t('msg.denied'), 'err'); if (e.status === 401) { signOut(); } }

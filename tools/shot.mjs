@@ -18,7 +18,8 @@ const click = (sel) => ev(`(()=>{const e=document.querySelector(${JSON.stringify
 const base = 'http://localhost:8099/app/index.html';
 await go(base); await ev(`localStorage.clear();sessionStorage.clear();localStorage.setItem('rk.lang','ar')`); await go(base);
 await shot('01-login-ar');
-console.log('demo click', await click('[data-role="admin"]')); await sleep(900); await shot('02-dashboard-ar');
+console.log('demo click', await click('[data-role="admin"]')); await sleep(1500); await shot("02-dashboard-ar");
+console.log('arfonts', await ev(`[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family+f.weight).join(',')`));
 await ev(`location.hash='#/production'`); await sleep(700); await shot('03-production-ar');
 console.log('add', await click('[data-action="add"]')); await sleep(400); await shot('04-form-ar');
 await click('[data-action="mclose"]'); await ev(`document.querySelector('[data-action=lang]').click()`); await sleep(500); await shot('05-production-en');
@@ -27,6 +28,7 @@ await ev(`document.querySelector('[data-action=theme]').click()`); await sleep(4
 // mobile
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 await sleep(500); await shot('08-mobile-dark-en');
+console.log('fonts', await ev(`[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family+f.weight).join(',')`));
 console.log('title', await ev('document.title'), 'dir', await ev('document.documentElement.dir'));
 console.log('errors', JSON.stringify(logs));
 ws.close(); chrome.kill();
