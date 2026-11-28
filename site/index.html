@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Rakiza ERP — نظام ركيزة لإدارة المصانع</title>
+<meta name="description" content="Factory ERP: production, inventory, purchasing, sales, quality, maintenance and HR. Arabic and English.">
+<link rel="icon" href="app/icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app/css/fonts-inter.css">
+<link rel="stylesheet" href="app/css/fonts-cairo.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="nav"><div class="wrap row">
+  <a class="brand" href="#top"><span class="logo">R</span><b data-i18n="brand">نظام ركيزة</b></a>
+  <nav class="row gap"><a href="#features" data-i18n="nav.features">المميزات</a><a href="#security" data-i18n="nav.security">الأمان</a>
+  <button id="lang" class="btn ghost" type="button">English</button><a class="btn" href="app/" data-i18n="cta.open">افتح النظام</a></nav>
+</div></header>
+<main id="top">
+<section class="hero"><div class="wrap">
+  <span class="pill" data-i18n="hero.pill">عربي / English · PWA · يعمل بدون إنترنت</span>
+  <h1 data-i18n="hero.h1">كل عمليات المصنع في نظام واحد</h1>
+  <p class="lead" data-i18n="hero.p">الإنتاج والمخزون والمشتريات والمبيعات والجودة والصيانة والموارد البشرية، بلوحة تحكم حية وتقارير جاهزة للتصدير.</p>
+  <div class="row gap center"><a class="btn big" href="app/" data-i18n="cta.demo">جرّب النسخة التجريبية</a><a class="btn big ghost" href="#features" data-i18n="cta.more">اعرف أكثر</a></div>
+</div></section>
+<section id="features" class="wrap"><h2 data-i18n="f.h">وحدات متكاملة</h2><div class="grid">
+  <article class="card"><h3 data-i18n="f1.t">الإنتاج</h3><p data-i18n="f1.p">أوامر التشغيل، الخطوط، الكميات المنجزة والمواعيد.</p></article>
+  <article class="card"><h3 data-i18n="f2.t">المخزون والمشتريات</h3><p data-i18n="f2.p">أرصدة، حد أدنى، حركات، موردون وأوامر شراء.</p></article>
+  <article class="card"><h3 data-i18n="f3.t">المبيعات والفواتير</h3><p data-i18n="f3.p">عملاء، طلبات، فواتير مدفوعة ومتأخرة.</p></article>
+  <article class="card"><h3 data-i18n="f4.t">الجودة والصيانة</h3><p data-i18n="f4.p">فحوصات، نسبة العيوب، كفاءة المعدات OEE وأوامر الصيانة.</p></article>
+  <article class="card"><h3 data-i18n="f5.t">الموارد البشرية</h3><p data-i18n="f5.p">الموظفون والورديات مع صلاحيات حسب الدور.</p></article>
+  <article class="card"><h3 data-i18n="f6.t">تقارير</h3><p data-i18n="f6.p">تصدير CSV وفلاتر وبحث سريع.</p></article>
+</div></section>
+<section id="security" class="wrap"><h2 data-i18n="s.h">أمان من الأساس</h2><ul class="checks">
+  <li data-i18n="s1">سياسات RLS على كل جدول في قاعدة البيانات</li>
+  <li data-i18n="s2">صلاحيات حسب الدور (مدير النظام، مدير، مشرف، مشغّل، مشاهد)</li>
+  <li data-i18n="s3">سياسة أمان محتوى صارمة (CSP) وبدون سكربتات خارجية</li>
+  <li data-i18n="s4">سجل تدقيق للتغييرات، وقفل بعد محاولات دخول فاشلة، وإنهاء الجلسة عند الخمول</li>
+</ul></section>
+</main>
+<footer class="wrap foot">Rakiza ERP · MIT</footer>
+<script src="site.js"></script>
+</body>
+</html>
