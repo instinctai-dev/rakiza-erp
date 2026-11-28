@@ -390,7 +390,7 @@ class HeroPainter extends CustomPainter {
       }
     }
     // forklift
-    final fx = w * .66, fy = h * .94;
+    final fx = w * .77, fy = h * .94;
     final body = Paint()..color = const Color(0xFFF5A623);
     canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(fx, fy - h * .30, w * .12, h * .22), const Radius.circular(8)), body);
     canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(fx + w * .015, fy - h * .46, w * .075, h * .20), const Radius.circular(6)), Paint()..color = const Color(0xFF14213D).withValues(alpha: .9));

@@ -331,7 +331,7 @@ class _ActivityRow extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tr('op.$op') == 'op.$op' ? op : tr('op.$op'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.text)),
+            Text(op == 'insert' || op == 'update' || op == 'delete' ? tr('op.$op') : (op == 'clear' ? tr('act.startFresh') : op == 'demo' ? tr('act.loadDemo') : op == 'import' ? tr('act.import') : op), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.text)),
             Text(what, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: p.muted)),
           ]),
         ),

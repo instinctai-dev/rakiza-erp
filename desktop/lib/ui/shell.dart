@@ -272,7 +272,7 @@ class TopBar extends StatelessWidget {
                       onChanged: app.search,
                       style: TextStyle(fontSize: 13.5, color: p.text),
                       decoration: InputDecoration(
-                        border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false,
+                        border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: true, fillColor: Colors.transparent, hoverColor: Colors.transparent,
                         hintText: tr('search.global'), hintStyle: TextStyle(color: p.muted, fontSize: 13.5),
                       ),
                     ),
