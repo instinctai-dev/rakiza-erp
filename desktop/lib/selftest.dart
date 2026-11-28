@@ -60,6 +60,7 @@ Future<TestResult> runSelfTest(AppState app) async {
     check('import rejects foreign file', rejected && db.totalCount() == total);
 
     // Corruption recovery: close, damage the file, reopen.
+    db.backup('manual');
     db.close();
     final f = File(db.dbPath);
     final bytes = f.readAsBytesSync();
