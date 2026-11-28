@@ -81,12 +81,6 @@ class _RakizaAppState extends State<RakizaApp> {
           debugShowCheckedModeBanner: false,
           title: 'Rakiza ERP',
           theme: buildTheme(a.dark),
-          locale: Locale(a.lang),
-          supportedLocales: const [Locale('ar'), Locale('en')],
-          localizationsDelegates: const [
-            DefaultMaterialLocalizations.delegate,
-            DefaultWidgetsLocalizations.delegate,
-          ],
           builder: (context, child) => AppScope(state: a, child: Directionality(textDirection: I18n.rtl ? TextDirection.rtl : TextDirection.ltr, child: child!)),
           home: home,
         );
